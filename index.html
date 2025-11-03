@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tree Inventory Dashboard</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+          sans-serif;
+        background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%);
+        color: #333;
+        line-height: 1.6;
+        padding: 20px;
+        min-height: 100vh;
+        width: 100%;
+        overflow-x: hidden;
+      }
+
+      .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        width: 100%;
+      }
+
+      header {
+        text-align: center;
+        margin-bottom: 40px;
+        padding: 30px 0;
+      }
+
+      h1 {
+        font-size: clamp(1.8rem, 5vw, 2.5rem);
+        color: #2c3e50;
+        margin-bottom: 10px;
+        font-weight: 600;
+        word-wrap: break-word;
+      }
+
+      .subtitle {
+        color: #7f8c8d;
+        font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+      }
+
+      .section {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        margin-bottom: 30px;
+        padding: 25px;
+        transition: box-shadow 0.3s ease;
+        width: 100%;
+      }
+
+      .section:hover {
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+      }
+
+      .section-header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #e8ecef;
+        flex-wrap: wrap;
+      }
+
+      .section-title {
+        font-size: clamp(1.1rem, 3vw, 1.5rem);
+        color: #2c3e50;
+        font-weight: 600;
+        margin-left: 10px;
+        word-wrap: break-word;
+        flex: 1;
+        min-width: 0;
+      }
+
+      .section-icon {
+        width: 24px;
+        height: 24px;
+        color: #3498db;
+        flex-shrink: 0;
+      }
+
+      .controls {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        width: 100%;
+      }
+
+      .search-box,
+      .filter-box {
+        flex: 1;
+        min-width: 200px;
+        position: relative;
+      }
+
+      .search-box input,
+      .filter-box select {
+        width: 100%;
+        padding: 12px 15px 12px 40px;
+        border: 2px solid #e0e6ed;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: all 0.3s ease;
+        background: white;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+      }
+
+      .search-box input:focus,
+      .filter-box select:focus {
+        outline: none;
+        border-color: #3498db;
+        box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+      }
+
+      .search-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #95a5a6;
+        width: 18px;
+        height: 18px;
+        pointer-events: none;
+      }
+
+      .table-wrapper {
+        overflow-x: auto;
+        overflow-y: visible;
+        border-radius: 8px;
+        -webkit-overflow-scrolling: touch;
+        width: 100%;
+        position: relative;
+      }
+
+      .table-wrapper::-webkit-scrollbar {
+        height: 8px;
+      }
+
+      .table-wrapper::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 4px;
+      }
+
+      .table-wrapper::-webkit-scrollbar-thumb {
+        background: #3498db;
+        border-radius: 4px;
+      }
+
+      .table-wrapper::-webkit-scrollbar-thumb:hover {
+        background: #2980b9;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+        min-width: 600px;
+      }
+
+      thead {
+        background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+        color: white;
+      }
+
+      th {
+        padding: 15px 12px;
+        text-align: left;
+        font-weight: 600;
+        font-size: clamp(11px, 1.5vw, 14px);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        white-space: nowrap;
+      }
+
+      td {
+        padding: 14px 12px;
+        border-bottom: 1px solid #e8ecef;
+        font-size: clamp(12px, 1.6vw, 14px);
+        word-wrap: break-word;
+        max-width: 300px;
+      }
+
+      tbody tr {
+        transition: background-color 0.2s ease;
+      }
+
+      tbody tr:nth-child(even) {
+        background-color: #f8f9fa;
+      }
+
+      tbody tr:hover {
+        background-color: #e3f2fd;
+      }
+
+      tbody tr:last-child td {
+        border-bottom: none;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: clamp(10px, 1.2vw, 12px);
+        font-weight: 600;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .badge-green {
+        background-color: #d4edda;
+        color: #155724;
+      }
+
+      .badge-white {
+        background-color: #f8f9fa;
+        color: #495057;
+        border: 1px solid #dee2e6;
+      }
+
+      .badge-red {
+        background-color: #f8d7da;
+        color: #721c24;
+      }
+
+      .badge-flocked {
+        background-color: #e7f3ff;
+        color: #004085;
+      }
+
+      .price {
+        font-weight: 600;
+        color: #27ae60;
+        white-space: nowrap;
+      }
+
+      .price-empty {
+        color: #95a5a6;
+        font-style: italic;
+      }
+
+      .no-results {
+        text-align: center;
+        padding: 40px;
+        color: #95a5a6;
+        font-size: clamp(14px, 2vw, 16px);
+      }
+
+      .no-results::before {
+        content: '🔍';
+        display: block;
+        font-size: clamp(32px, 8vw, 48px);
+        margin-bottom: 15px;
+      }
+
+      /* Large Tablets and Small Desktops */
+      @media (max-width: 1200px) {
+        body {
+          padding: 15px;
+        }
+
+        .container {
+          max-width: 100%;
+        }
+
+        .section {
+          padding: 20px;
+        }
+      }
+
+      /* Tablets */
+      @media (max-width: 992px) {
+        body {
+          padding: 12px;
+        }
+
+        header {
+          margin-bottom: 30px;
+          padding: 20px 0;
+        }
+
+        .section {
+          padding: 18px;
+          margin-bottom: 20px;
+        }
+
+        .controls {
+          gap: 12px;
+        }
+
+        th,
+        td {
+          padding: 12px 10px;
+        }
+
+        td {
+          max-width: 250px;
+        }
+      }
+
+      /* Small Tablets and Large Phones */
+      @media (max-width: 768px) {
+        body {
+          padding: 10px;
+        }
+
+        header {
+          margin-bottom: 25px;
+          padding: 15px 0;
+        }
+
+        .section {
+          padding: 15px;
+          margin-bottom: 20px;
+          border-radius: 10px;
+        }
+
+        .section-header {
+          margin-bottom: 15px;
+          padding-bottom: 12px;
+        }
+
+        .controls {
+          flex-direction: column;
+          gap: 10px;
+          margin-bottom: 15px;
+        }
+
+        .search-box,
+        .filter-box {
+          min-width: 100%;
+          flex: 1 1 100%;
+        }
+
+        .search-box input,
+        .filter-box select {
+          padding: 14px 15px 14px 45px;
+          font-size: 16px; /* Prevents zoom on iOS */
+        }
+
+        .search-icon {
+          left: 15px;
+          width: 20px;
+          height: 20px;
+        }
+
+        .table-wrapper {
+          border-radius: 6px;
+        }
+
+        table {
+          font-size: 13px;
+        }
+
+        th,
+        td {
+          padding: 10px 8px;
+        }
+
+        td {
+          max-width: 200px;
+        }
+
+        .section-title {
+          margin-left: 8px;
+        }
+
+        .section-icon {
+          width: 20px;
+          height: 20px;
+        }
+      }
+
+      /* Large Phones */
+      @media (max-width: 576px) {
+        body {
+          padding: 8px;
+        }
+
+        header {
+          margin-bottom: 20px;
+          padding: 12px 0;
+        }
+
+        .section {
+          padding: 12px;
+          margin-bottom: 15px;
+          border-radius: 8px;
+        }
+
+        .section-header {
+          margin-bottom: 12px;
+          padding-bottom: 10px;
+        }
+
+        .controls {
+          gap: 8px;
+          margin-bottom: 12px;
+        }
+
+        .search-box input,
+        .filter-box select {
+          padding: 12px 12px 12px 40px;
+          font-size: 16px;
+          border-radius: 6px;
+        }
+
+        .search-icon {
+          left: 12px;
+          width: 18px;
+          height: 18px;
+        }
+
+        table {
+          font-size: 12px;
+          min-width: 550px;
+        }
+
+        th {
+          padding: 10px 6px;
+          font-size: 10px;
+        }
+
+        td {
+          padding: 10px 6px;
+          max-width: 150px;
+        }
+
+        .badge {
+          font-size: 9px;
+          padding: 3px 8px;
+        }
+
+        .section-title {
+          font-size: 1rem;
+          margin-left: 6px;
+        }
+
+        .section-icon {
+          width: 18px;
+          height: 18px;
+        }
+
+        .no-results {
+          padding: 30px 20px;
+        }
+      }
+
+      /* Small Phones */
+      @media (max-width: 480px) {
+        body {
+          padding: 5px;
+        }
+
+        header {
+          margin-bottom: 15px;
+          padding: 10px 0;
+        }
+
+        .section {
+          padding: 10px;
+          margin-bottom: 12px;
+          border-radius: 6px;
+        }
+
+        .section-header {
+          margin-bottom: 10px;
+          padding-bottom: 8px;
+        }
+
+        table {
+          font-size: 11px;
+          min-width: 500px;
+        }
+
+        th {
+          padding: 8px 5px;
+          font-size: 9px;
+        }
+
+        td {
+          padding: 8px 5px;
+          max-width: 120px;
+          font-size: 11px;
+        }
+
+        .badge {
+          font-size: 8px;
+          padding: 2px 6px;
+        }
+
+        .section-title {
+          font-size: 0.95rem;
+          margin-left: 5px;
+        }
+
+        .section-icon {
+          width: 16px;
+          height: 16px;
+        }
+
+        .no-results {
+          padding: 25px 15px;
+          font-size: 14px;
+        }
+      }
+
+      /* Extra Small Phones */
+      @media (max-width: 360px) {
+        body {
+          padding: 4px;
+        }
+
+        header {
+          margin-bottom: 12px;
+          padding: 8px 0;
+        }
+
+        .section {
+          padding: 8px;
+          margin-bottom: 10px;
+        }
+
+        table {
+          font-size: 10px;
+          min-width: 450px;
+        }
+
+        th {
+          padding: 6px 4px;
+          font-size: 8px;
+        }
+
+        td {
+          padding: 6px 4px;
+          max-width: 100px;
+          font-size: 10px;
+        }
+
+        .badge {
+          font-size: 7px;
+          padding: 2px 5px;
+        }
+
+        .section-title {
+          font-size: 0.85rem;
+        }
+      }
+
+      /* Landscape Orientation */
+      @media (max-width: 768px) and (orientation: landscape) {
+        body {
+          padding: 8px;
+        }
+
+        header {
+          margin-bottom: 15px;
+          padding: 10px 0;
+        }
+
+        .section {
+          padding: 12px;
+        }
+
+        table {
+          font-size: 11px;
+        }
+
+        th,
+        td {
+          padding: 8px 6px;
+        }
+      }
+
+      /* Print Styles */
+      @media print {
+        body {
+          background: white;
+          padding: 0;
+        }
+
+        .section {
+          box-shadow: none;
+          page-break-inside: avoid;
+          margin-bottom: 20px;
+        }
+
+        .controls {
+          display: none;
+        }
+
+        .table-wrapper {
+          overflow: visible;
+        }
+
+        table {
+          min-width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>🌲 Tree Inventory Dashboard</h1>
+        <p class="subtitle">Professional Data Viewer</p>
+      </header>
+
+      <div id="sections-container"></div>
+    </div>
+
+    <script>
+      const data = {
+        'GREEN TREES - 120 CM': [
+          {
+            id: 1,
+            code: 'CT120',
+            description: 'Tree 120 CM',
+            qty: 6,
+            price1: 2900,
+            price2: 3200,
+            color: 'Green',
+          },
+        ],
+        'GREEN TREES - 150cm': [
+          {
+            id: 1,
+            code: 'YT190-25-150 LED',
+            description:
+              '150cm PE+PVC Christmas Tree 0.1+0.1MM*6cm width 2032Tips 40cm Metal Stand 42" Bottom Diameter 260 LED warm GREEN Lights',
+            qty: 5,
+            price1: 6600,
+            price2: 7300,
+            color: 'Green',
+          },
+          {
+            id: 2,
+            code: 'YT169-150-25',
+            description:
+              '150cm PVC+PINE Needles Mixed Green Christmas Tree 637Tips 0.1+0.1MM Thickness*7cm width PVC 40cm Metal Stand 42" Bottom Diameter 260 LED white lights',
+            qty: 5,
+            price1: 5390,
+            price2: 5999,
+            color: 'Green',
+          },
+          {
+            id: 3,
+            code: 'YT195-25-150',
+            description:
+              '150cm PE+PVC Christmas Tree 0.1+0.1MM*6cm width 1305Tips 40cm Metal Stand 41" Bottom Diameter',
+            qty: 5,
+            price1: 3550,
+            price2: 3990,
+            color: 'Green',
+          },
+        ],
+        'GREEN TREES - 180cm': [
+          {
+            id: 1,
+            code: 'YT193-25-180 LED',
+            description:
+              '180cm PE+PVC Christmas Tree 0.1+0.1MM*6cm width 2032Tips 40cm Metal Stand 42" Bottom Diameter 260 LED warm GREEN Lights + 30 ornament',
+            qty: 5,
+            price1: 7999,
+            price2: 8700,
+            color: 'Green',
+          },
+        ],
+        'GREEN TREES - 210 CM': [
+          {
+            id: 1,
+            code: '1017 A LED',
+            description: 'Tree 210 CM',
+            qty: 2,
+            price1: 6900,
+            price2: 7500,
+            color: 'Green',
+          },
+          {
+            id: 2,
+            code: 'YT25-21-210',
+            description: 'Tree 210 CM +20 ornament',
+            qty: 12,
+            price1: 6500,
+            price2: 6700,
+            color: 'Green',
+          },
+          {
+            id: 4,
+            code: 'SH210-1N',
+            description: 'Christmas tree 210cm (metal stand 50 cm 350 LED light)',
+            qty: 8,
+            price1: 10700,
+            price2: 12500,
+            color: 'Green',
+          },
+          {
+            id: 5,
+            code: 'SH210-3N',
+            description: 'Christmas tree 210 cm 1000 branches (metal stand 50 cm 300 LED light)',
+            qty: 2,
+            price1: 9970,
+            price2: 10300,
+            color: 'Green',
+          },
+          {
+            id: 6,
+            code: 'YT190-25-210 LED',
+            description:
+              '210cm PE+PVC Christmas Tree 0.1+0.1MM*6cm width 3766Tips 60cm Metal Stand 54" Bottom Diameter 550 LED warm GREEN Lights',
+            qty: 7,
+            price1: 12997,
+            price2: 13997,
+            color: 'Green',
+          },
+          {
+            id: 7,
+            code: 'YT169-210-25',
+            description:
+              '210cm PVC+PINE Needles Mixed Green Christmas Tree 1499Tips 0.1+0.1MM Thickness*7cm width PVC 60cm Metal Stand 53" Bottom Diameter 550',
+            qty: 7,
+            price1: 11790,
+            price2: 12700,
+            color: 'Green',
+          },
+          {
+            id: 8,
+            code: 'YT64-23-210',
+            description:
+              '210cm PVC Christmas Tree 1251Tips*6cm width PVC 0.1+0.1MM Thickness 60cm Metal Stand 51" Bottom Diameter',
+            qty: 5,
+            price1: 5500,
+            price2: 6000,
+            color: 'Green',
+          },
+          {
+            id: 9,
+            code: 'YT173-210-25',
+            description:
+              '210cm Green PVC +whole light + 30 ornament Christmas Tree 1467Tips 0.1+0.1MM Thickness*7cm width PVC 60cm Metal Stand 51"',
+            qty: 7,
+            price1: 9900,
+            price2: 10700,
+            color: 'Green',
+          },
+        ],
+        'GREEN TREES - 240 CM': [
+          {
+            id: 1,
+            code: '1105',
+            description: 'Tree 240 CM',
+            qty: 2,
+            price1: 9900,
+            price2: 10400,
+            color: 'Green',
+          },
+          {
+            id: 2,
+            code: 'SH240-1N',
+            description: 'Christmas tree 240 cm (metal stand 55 cms 350 LED light) +30 ornament',
+            qty: 8,
+            price1: 11990,
+            price2: 13999,
+            color: 'Green',
+          },
+          {
+            id: 3,
+            code: 'SH240-3N',
+            description: 'Christmas tree 240 cm 1200 branches (metal stand 55 cm 350 LED light)',
+            qty: 1,
+            price1: 10790,
+            price2: '-',
+            color: 'Green',
+          },
+          {
+            id: 4,
+            code: 'Sh 108-3',
+            description: 'Tree 240 CM',
+            qty: 3,
+            price1: 9400,
+            price2: 9500,
+            color: 'Green',
+          },
+          {
+            id: 5,
+            code: 'YT190-25-240 LED',
+            description:
+              '240cm PE+PVC Christmas Tree 0.1+0.1MM*6cm width 4806Tips 70cm Metal Stand 60" Bottom Diameter 680LED warm GREEN Lights',
+            qty: 5,
+            price1: 15997,
+            price2: 16997,
+            color: 'Green',
+          },
+          {
+            id: 6,
+            code: 'YT67-23-240',
+            description:
+              '240cm PVC Christmas Tree 1461Tips*9cm widthPVC 0.1+0.1MM Thickness 60cm Metal Stand 57" Bottom Diameter',
+            qty: 5,
+            price1: 9500,
+            price2: 10500,
+            color: 'Green',
+          },
+          {
+            id: 7,
+            code: 'YT195-25-240',
+            description:
+              '240cm PE+PVC Christmas Tree 0.1+0.1MM*6cm width 3571Tips 70cm Metal Stand 58" Bottom Diameter',
+            qty: 7,
+            price1: 9999,
+            price2: 10700,
+            color: 'Green',
+          },
+          {
+            id: 5,
+            code: 'Sh 108-7',
+            description: 'Tree 240 CM',
+            qty: 4,
+            price1: 9190,
+            price2: 10200,
+            color: 'Green',
+          },
+          {
+            id: 7,
+            code: '1055 LED',
+            description: 'Tree 240 CM',
+            qty: 3,
+            price1: 11900,
+            price2: 12900,
+            color: 'Green',
+          },
+          {
+            id: 8,
+            code: 'YT176-240-25',
+            description:
+              '240cm PVC Christmas Tree 3685Tips*7cm width PVC 0.1+0.1MM Thickness 70cm Metal Stand 69" Bottom Diamete',
+            qty: 5,
+            price1: 17900,
+            price2: 18600,
+            color: 'Green',
+          },
+          {
+            id: 9,
+            code: 'YT173-240-25 -L',
+            description:
+              '240cm Green PVC Christmas Tree 2197Tips 0.1+0.1MM Thickness*7cm width PVC 70cm Metal Stand 60" Bottom Diameter 680 LED white light +50 ornament',
+            qty: 5,
+            price1: 12999,
+            price2: 13700,
+            color: 'Green',
+          },
+          {
+            id: 10,
+            code: 'YT24-240',
+            description:
+              '240cm PVC+PE Flocked Christmas Tree 2588Tips*5cm width 0.1+0.1MM Thickness 70cm Metal Stand 60" Bottom Diameter',
+            qty: 5,
+            price1: 9300,
+            price2: 10300,
+            color: 'Snow-Flocked Green',
+          },
+        ],
+        'GREEN TREES - 270 CM': [
+          {
+            id: 1,
+            code: 'YT24-270',
+            description: 'Tree 270 CM',
+            qty: 1,
+            price1: 14200,
+            price2: 15300,
+            color: 'Green',
+          },
+          {
+            id: 2,
+            code: 'YT29-270',
+            description: 'Tree 270 CM',
+            qty: 1,
+            price1: 13900,
+            price2: 15300,
+            color: 'Green',
+          },
+          {
+            id: 3,
+            code: 'YT190-25-270 LED',
+            description:
+              '270cm PE+PVC Christmas Tree 0.1+0.1MM*6cm width 6826Tips 80cm Metal Stand 69" Bottom Diameter 800LED warm GREEN Lights +30 ornament',
+            qty: 7,
+            price1: 22997,
+            price2: 23997,
+            color: 'Green',
+          },
+          {
+            id: 4,
+            code: 'YT193-25-270',
+            description:
+              '270cm PE+PVC Christmas Tree 0.1+0.1MM*6cm width 6826Tips 80cm Metal Stand 69" Bottom Diameter 800LED warm GREEN Lights +30 ornament',
+            qty: 7,
+            price1: 19995,
+            price2: 20700,
+            color: 'Green',
+          },
+          {
+            id: 5,
+            code: 'YT169-270-25',
+            description:
+              '270cm PVC+PINE Needles Mixed Green Christmas Tree 2499Tips 0.1+0.1MM Thickness*7cm width PVC 80cm Metal Stand 65" Bottom Diameter 800 LED white ligh',
+            qty: 5,
+            price1: 18900,
+            price2: 19900,
+            color: 'Green',
+          },
+          {
+            id: 6,
+            code: 'YT67-23-270',
+            description:
+              '270cm PVC Christmas Tree 1845Tips*9cm widthPVC 0.1+0.1MM Thickness 80cm Metal Stand 63" Bottom Diamete',
+            qty: 5,
+            price1: 11990,
+            price2: 12700,
+            color: 'Green',
+          },
+          {
+            id: 7,
+            code: 'YT173-270-25',
+            description:
+              '270cm Green PVC ChristmasTree 2737Tips 0.1+0.1MM Thickness*7cm width PVC 80cm Metal Stand 66" Bottom Diameter 800 LED white lights +30 ornament',
+            qty: 7,
+            price1: 16999,
+            price2: 17500,
+            color: 'Green',
+          },
+          {
+            id: 7,
+            code: 'YT195-25-270',
+            description:
+              '270cm PE+PVC Christmas Tree 0.1+0.1MM*6cm width 4811Tips 80cm Metal Stand 67" Bottom Diameter',
+            qty: 5,
+            price1: 13790,
+            price2: 14700,
+            color: 'Green',
+          },
+        ],
+        'GREEN TREES - 300 CM': [
+          {
+            id: 1,
+            code: 'A008',
+            description: 'Tree 300 CM',
+            qty: 10,
+            price1: 10900,
+            price2: 11188,
+            color: 'Green',
+          },
+          {
+            id: 2,
+            code: 'Sh 108-4',
+            description: 'Tree 300 CM',
+            qty: 3,
+            price1: 14999,
+            price2: 15500,
+            color: 'Green',
+          },
+          {
+            id: 3,
+            code: 'YT29-300',
+            description: 'Tree 300 CM',
+            qty: 9,
+            price1: 15500,
+            price2: 17900,
+            color: 'Green',
+          },
+          {
+            id: 4,
+            code: 'YT57-300led',
+            description: 'Tree 300 CM',
+            qty: 2,
+            price1: 15900,
+            price2: 18300,
+            color: 'Green',
+          },
+          {
+            id: 5,
+            code: 'YT190-25-300 LED',
+            description:
+              '300cm PE+PVC Christmas Tree 0.1+0.1MM*6cm width 8556Tips 100cm Metal Stand 77" Bottom Diameter 1160LED warm White Lights +50 ornament',
+            qty: 5,
+            price1: 28900,
+            price2: 29900,
+            color: 'Green',
+          },
+        ],
+        'WHITE TREES - 180 CM': [
+          {
+            id: 1,
+            code: '13',
+            description: 'Tree 180 CM',
+            qty: 1,
+            price1: 4145,
+            price2: '-',
+            color: 'White',
+          },
+          {
+            id: 2,
+            code: 'YT-225-25-180',
+            description:
+              '180cm PE+PVC Flocked Christmas Tree 0.1+0.1MM*6cm width 3574Tips 50cm Metal Stand 51" Bottom Diameter 350 LED warm White Lights +20 orn',
+            qty: 7,
+            price1: 8900,
+            price2: 9790,
+            color: 'Green with White Snow',
+          },
+          {
+            id: 3,
+            code: 'YT222-25-180',
+            description:
+              '180cm PE+PVC Flocked Christmas Tree 0.1+0.1MM*6cm width 3574Tips 50cm Metal Stand 51" Bottom Diameter 350 LED warm White Lights',
+            qty: 5,
+            price1: 9300,
+            price2: 10300,
+            color: 'Green with White Snow',
+          },
+        ],
+        'WHITE TREES - 210 CM': [
+          {
+            id: 1,
+            code: 'YT53-210',
+            description: 'Tree 210 CM',
+            qty: 4,
+            price1: 5300,
+            price2: 6300,
+            color: 'White',
+          },
+          {
+            id: 4,
+            code: 'SH210-2N',
+            description:
+              'White Christmas tree 210 cm 950 branches(metal stand 50 cm 300 LED light) +20 ornament',
+            qty: 5,
+            price1: 9570,
+            price2: 10999,
+            color: 'Green & White',
+          },
+          {
+            id: 5,
+            code: 'YT59-21-210',
+            description: 'Tree 210 CM',
+            qty: 4,
+            price1: 8490,
+            price2: 10599,
+            color: 'White',
+          },
+          {
+            id: 6,
+            code: 'Sh 108-8',
+            description: 'Tree 210 CM + light',
+            qty: 4,
+            price1: 9900,
+            price2: 10999,
+            color: 'White',
+          },
+          {
+            id: 7,
+            code: 'YT165-210-25',
+            description:
+              '210cm PVC+PE Mixed Flocked Christmas Tree 2068Tips 0.1+0.1MM Thickness*7cm width PVC 60cm Metal Stand 55" Bottom Diameter 550 LED white lights +20 ornament',
+            qty: 5,
+            price1: 13997,
+            price2: 14700,
+            color: 'White',
+          },
+          {
+            id: 8,
+            code: 'YT222-25-210',
+            description:
+              '210cm PE+PVC Flocked Christmas Tree 0.1+0.1MM*6cm width 4566Tips 60cm Metal Stand 56" Bottom Diameter 550 LED warm White Lights',
+            qty: 7,
+            price1: 12900,
+            price2: 13700,
+            color: 'White',
+          },
+          {
+            id: 11,
+            code: 'YT163-210-25',
+            description:
+              '210cm PVC+PINE mixed Flocked Christmas Tree 1287Tips*6cm width 0.1+0.1MM Thickness 60cm Metal Stand 52" Bottom Diameter +20 ornament',
+            qty: 5,
+            price1: 12990,
+            price2: 13700,
+            color: 'White',
+          },
+        ],
+        'WHITE TREES - 240 CM': [
+          {
+            id: 1,
+            code: 'YT53-240',
+            description: 'Tree 240 CM',
+            qty: 5,
+            price1: 5700,
+            price2: 6390,
+            color: 'White',
+          },
+          {
+            id: 3,
+            code: 'YT30-240',
+            description: 'Tree 240 CM +20 orn',
+            qty: 7,
+            price1: 10900,
+            price2: 11900,
+            color: 'White',
+          },
+          {
+            id: 4,
+            code: 'YT59-21-240',
+            description: 'Tree 240 CM +20 ornament',
+            qty: 4,
+            price1: 10999,
+            price2: 11999,
+            color: 'White',
+          },
+          {
+            id: 5,
+            code: 'SH240-2N',
+            description:
+              'White Christmas tree 240 cm 1200 branches (metal stand55 cm 350 LED light)',
+            qty: 5,
+            price1: 10990,
+            price2: 11500,
+            color: 'White',
+          },
+          {
+            id: 6,
+            code: 'YT225-25-240',
+            description:
+              '240cm PE+PVC Flocked Christmas Tree 0.1+0.1MM*6cm width 3574Tips 50cm Metal Stand 51" Bottom Diameter 350 LED warm White Lights +20 ornament',
+            qty: 5,
+            price1: 17900,
+            price2: 18900,
+            color: 'White',
+          },
+          {
+            id: 7,
+            code: 'yt14-23-240',
+            description:
+              '240cm PVC+PE Flocked Christmas Tree 2588Tips*5cm width 0.1+0.1MM Thickness 70cm Metal Stand 60" Bottom Diameter',
+            qty: 5,
+            price1: 9900,
+            price2: 10700,
+            color: 'White',
+          },
+          {
+            id: 8,
+            code: 'YT222-25-240',
+            description:
+              '240cm PE+PVC Flocked Christmas Tree 0.1+0.1MM*6cm width 5706Tips 70cm Metal Stand 62" Bottom + 30 orn Diameter 680LED warm White Lights',
+            qty: 5,
+            price1: 15900,
+            price2: 16900,
+            color: 'White',
+          },
+          {
+            id: 9,
+            code: 'YT223-25-240',
+            description:
+              '240cm PE+PVC Flocked Christmas Tree 0.1+0.1MM*6cm width 2773Tips 70cm Metal Stand 60" Bottom Diameter 680LED warm White Lights +20 orn',
+            qty: 7,
+            price1: 15900,
+            price2: 16700,
+            color: 'White',
+          },
+          {
+            id: 9,
+            code: 'YT163-240-25',
+            description:
+              '240cm PVC+PINE mixed Flocked Christmas Tree 1897Tips*6cm width 0.1+0.1MM Thickness 70cm Metal Stand 60" Bottom Diameter +20 orn',
+            qty: 5,
+            price1: 17900,
+            price2: 18900,
+            color: 'White',
+          },
+          {
+            id: 10,
+            code: 'YT153-240-25',
+            description:
+              '240cm White PVC+PE Mixed Christmas Tree*5cm 3325Tips 0.07+0.07MM Thickness 70cm Metal Stand 63" Bottom Diameter with 680 Lights',
+            qty: 5,
+            price1: 11900,
+            price2: 12300,
+            color: 'White',
+          },
+          {
+            id: 12,
+            code: 'YT01-23-240',
+            description:
+              '240cm PVC Flocked Christmas Tree 1545Tips*7cm width PVC 0.1+0.1MM Thickness 70cm Metal Stand 58" Bottom Diameter',
+            qty: 9,
+            price1: 7900,
+            price2: 8900,
+            color: 'White',
+          },
+        ],
+        'WHITE TREES - 270 CM': [
+          {
+            id: 1,
+            code: 'YT53-270',
+            description: 'Tree 270 CM',
+            qty: 9,
+            price1: 6700,
+            price2: 6990,
+            color: 'White',
+          },
+          {
+            id: 1,
+            code: 'YT223-25-270 -L',
+            description:
+              '270cm PE+PVC Flocked Christmas Tree 0.1+0.1MM*6cm width 3783Tips 80cm Metal Stand 69" Bottom Diameter 800LED warm White Lights +30 orn',
+            qty: 7,
+            price1: 21900,
+            price2: 22700,
+            color: 'Green with White Snow',
+          },
+          {
+            id: 2,
+            code: 'YT30-270',
+            description: 'Tree 270 CM +30 orn',
+            qty: 1,
+            price1: 15300,
+            price2: '-',
+            color: 'White',
+          },
+          {
+            id: 3,
+            code: 'YT225-25-270',
+            description:
+              '270cm PE+PVC Flocked Christmas Tree 0.1+0.1MM*6cm width 5107Tips 80cm Metal Stand 69" Bottom Diameter 800LED warm White Lights',
+            qty: 5,
+            price1: 24900,
+            price2: 25900,
+            color: 'White',
+          },
+          {
+            id: 4,
+            code: 'YT165-270-25',
+            description:
+              '210cm PVC+PE Mixed Flocked Christmas Tree 2068Tips 0.1+0.1MM Thickness*7cm width PVC 60cm Metal Stand 55" Bottom Diameter 800 LED white lights',
+            qty: 5,
+            price1: 23970,
+            price2: 24500,
+            color: 'White',
+          },
+          {
+            id: 5,
+            code: 'yt14-23-270',
+            description:
+              '270cm PVC+PE Flocked Christmas Tree 3148Tips*5cm width 0.1+0.1MM Thickness 80cm Metal Stand 66" Bottom Diameter',
+            qty: 5,
+            price1: 13700,
+            price2: 14700,
+            color: 'White',
+          },
+          {
+            id: 6,
+            code: 'YT222-25-270',
+            description:
+              '240cm PE+PVC Flocked Christmas Tree 0.1+0.1MM*6cm width 5706Tips +30 ornament 70cm Metal Stand 62" Bottom Diameter 680LED warm White Lights',
+            qty: 7,
+            price1: 21900,
+            price2: 22900,
+            color: 'White',
+          },
+        ],
+        'WHITE TREES - 300 CM': [
+          {
+            id: 1,
+            code: 'YT30-300',
+            description: 'Tree 300 CM',
+            qty: 2,
+            price1: 16999,
+            price2: 19999,
+            color: 'White',
+          },
+          {
+            id: 2,
+            code: 'YT06-21-300',
+            description: 'Tree 300 CM',
+            qty: 2,
+            price1: 18700,
+            price2: 19300,
+            color: 'White',
+          },
+          {
+            id: 3,
+            code: 'YT225-25-300',
+            description:
+              '300cm PE+PVC Flocked Christmas Tree 0.1+0.1MM*6cm width 7197Tips 100cm Metal Stand 78" Bottom Diameter 1160LED warm White Lights',
+            qty: 5,
+            price1: 33900,
+            price2: 34500,
+            color: 'White',
+          },
+          {
+            id: 4,
+            code: 'YT171-300-25-L',
+            description:
+              '300cm PVC+PE Mixed Flocked Christmas Tree 4475Tips 0.1+0.1MM Thickness*7cm width PVC 100cm Metal Stand 75" Bottom Diameter 1160 LED white lights',
+            qty: 5,
+            price1: 31900,
+            price2: 32700,
+            color: 'White',
+          },
+        ],
+        'RED/COLORED TREES': [
+          {
+            id: 1,
+            code: 'SH210CH',
+            description: 'Christmas tree 120 cm with metal stand',
+            qty: 8,
+            price1: '-',
+            price2: 6300,
+            color: 'Red',
+          },
+          {
+            id: 3,
+            code: 'SH150CH',
+            description: 'Christmas tree 150 cm with metal stand',
+            qty: 9,
+            price1: '-',
+            price2: 4500,
+            color: 'Red',
+          },
+          {
+            id: 5,
+            code: 'SH180CH',
+            description: 'Christmas tree 180 cm with metal stand',
+            qty: 11,
+            price1: '-',
+            price2: 5300,
+            color: 'Red',
+          },
+          {
+            id: 6,
+            code: 'SH120CH',
+            description: 'Christmas tree 120 cm with metal stand',
+            qty: 2,
+            price1: 3390,
+            price2: '-',
+            color: 'RED, ONE RED AND ONE GREEN',
+          },
+          {
+            id: 7,
+            code: 'Yt25-21-arch',
+            description: 'Arch',
+            qty: '-',
+            price1: '-',
+            price2: 17900,
+            color: 'GREEN',
+          },
+          {
+            id: 8,
+            code: 'Yt 53-270-arch',
+            description: 'Arch',
+            qty: '-',
+            price1: '-',
+            price2: 15900,
+            color: 'WHITE',
+          },
+        ],
+        'OTHER ITEMS': [
+          {
+            id: 1,
+            code: 'CTJ-240',
+            description: 'Tree240CM +30 ornament',
+            qty: 1,
+            price1: 12000,
+            price2: '-',
+            color: 'Green',
+          },
+          {
+            id: 2,
+            code: 'CTJ-400',
+            description: 'Tree400cm',
+            qty: 1,
+            price1: 9390,
+            price2: '-',
+            color: 'Green',
+          },
+          {
+            id: 3,
+            code: 'CTJ-300',
+            description: 'Tree300CM',
+            qty: 1,
+            price1: '-',
+            price2: '-',
+            color: 'Green',
+          },
+          {
+            id: 4,
+            code: 'CJ0065-230',
+            description: 'Tree230CM',
+            qty: 1,
+            price1: 12900,
+            price2: '-',
+            color: 'green',
+          },
+          {
+            id: 5,
+            code: 'A000008-285',
+            description: 'Tree285CM',
+            qty: 1,
+            price1: 9300,
+            price2: '-',
+            color: 'Green',
+          },
+          {
+            id: 6,
+            code: 'Ctj 7-240',
+            description: 'Tree240CM',
+            qty: 1,
+            price1: 7000,
+            price2: '-',
+            color: 'White criz + snoabr',
+          },
+        ],
+      };
+
+      function formatPrice(price) {
+        if (price === '-' || price === null || price === undefined) {
+          return '<span class="price-empty">-</span>';
+        }
+        return `<span class="price">${price.toLocaleString()}</span>`;
+      }
+
+      function getBadgeClass(color) {
+        const colorLower = color.toLowerCase();
+        if (colorLower.includes('green') && !colorLower.includes('white')) {
+          return 'badge-green';
+        } else if (colorLower.includes('white') && !colorLower.includes('green')) {
+          return 'badge-white';
+        } else if (colorLower.includes('red')) {
+          return 'badge-red';
+        } else if (colorLower.includes('flocked') || colorLower.includes('snow')) {
+          return 'badge-flocked';
+        }
+        return 'badge-green';
+      }
+
+      function createTable(sectionTitle, items) {
+        const sectionId = sectionTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+        return `
+                <div class="section" id="section-${sectionId}">
+                    <div class="section-header">
+                        <svg class="section-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <h2 class="section-title">${sectionTitle}</h2>
+                    </div>
+                    <div class="controls">
+                        <div class="search-box">
+                            <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                            <input type="text" id="search-${sectionId}" placeholder="Search by code or description..." oninput="filterTable('${sectionId}')">
+                        </div>
+                        <div class="filter-box">
+                            <select id="filter-${sectionId}" onchange="filterTable('${sectionId}')">
+                                <option value="">All Colors</option>
+                                ${[...new Set(items.map((item) => item.color))]
+                                  .map((color) => `<option value="${color}">${color}</option>`)
+                                  .join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-wrapper">
+                        <table id="table-${sectionId}">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Code</th>
+                                    <th>Description</th>
+                                    <th>Qty</th>
+                                    <th>Price 1</th>
+                                    <th>Price 2</th>
+                                    <th>Color</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-${sectionId}">
+                                ${items
+                                  .map(
+                                    (item) => `
+                                    <tr>
+                                        <td>${item.id}</td>
+                                        <td><strong>${item.code}</strong></td>
+                                        <td>${item.description}</td>
+                                        <td>${item.qty === '-' ? '-' : item.qty}</td>
+                                        <td>${formatPrice(item.price1)}</td>
+                                        <td>${formatPrice(item.price2)}</td>
+                                        <td><span class="badge ${getBadgeClass(item.color)}">${
+                                      item.color
+                                    }</span></td>
+                                    </tr>
+                                `
+                                  )
+                                  .join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="no-results-${sectionId}" class="no-results" style="display: none;">
+                        No results found
+                    </div>
+                </div>
+            `;
+      }
+
+      function filterTable(sectionId) {
+        const searchInput = document.getElementById(`search-${sectionId}`);
+        const filterSelect = document.getElementById(`filter-${sectionId}`);
+        const tbody = document.getElementById(`tbody-${sectionId}`);
+        const noResults = document.getElementById(`no-results-${sectionId}`);
+        const rows = tbody.getElementsByTagName('tr');
+
+        const searchTerm = searchInput.value.toLowerCase();
+        const filterValue = filterSelect.value.toLowerCase();
+
+        let visibleCount = 0;
+
+        for (let row of rows) {
+          const code = row.cells[1].textContent.toLowerCase();
+          const description = row.cells[2].textContent.toLowerCase();
+          const color = row.cells[6].textContent.toLowerCase();
+
+          const matchesSearch = code.includes(searchTerm) || description.includes(searchTerm);
+          const matchesFilter = !filterValue || color.includes(filterValue);
+
+          if (matchesSearch && matchesFilter) {
+            row.style.display = '';
+            visibleCount++;
+          } else {
+            row.style.display = 'none';
+          }
+        }
+
+        if (visibleCount === 0) {
+          noResults.style.display = 'block';
+          tbody.style.display = 'none';
+        } else {
+          noResults.style.display = 'none';
+          tbody.style.display = '';
+        }
+      }
+
+      function renderAllSections() {
+        const container = document.getElementById('sections-container');
+        container.innerHTML = Object.keys(data)
+          .map((sectionTitle) => createTable(sectionTitle, data[sectionTitle]))
+          .join('');
+      }
+
+      // Initialize on page load
+      document.addEventListener('DOMContentLoaded', renderAllSections);
+    </script>
+  </body>
+</html>
